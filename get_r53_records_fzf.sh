@@ -14,8 +14,8 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --format)
       OUTPUT_FORMAT="$2"
-      if [[ "$OUTPUT_FORMAT" != "name" && "$OUTPUT_FORMAT" != "ip" ]]; then
-        echo "Error: --format must be 'name' or 'ip'" >&2
+      if [[ "$OUTPUT_FORMAT" != "name" && "$OUTPUT_FORMAT" != "value" ]]; then
+        echo "Error: --format must be 'name' or 'value'" >&2
         exit 1
       fi
       shift 2
@@ -30,7 +30,7 @@ while [[ $# -gt 0 ]]; do
       ;;
     *)
       echo "Error: Unknown option $1" >&2
-      echo "Usage: $0 [--ip <address>] [--format name|ip]" >&2
+      echo "Usage: $0 [--ip <address>] [--format name|value]" >&2
       exit 1
       ;;
   esac
@@ -144,7 +144,7 @@ fi
 RECORD_NAME=$(echo "$SELECTED_RECORD" | awk '{print $1}')
 
 # Output based on format
-if [ "$OUTPUT_FORMAT" = "ip" ]; then
+if [ "$OUTPUT_FORMAT" = "value" ]; then
   # Get the full record details from Route53 and extract values
   RECORD_DATA=$(echo "$RAW_RECORDS" | jq -r --arg name "${RECORD_NAME}." '
     .ResourceRecordSets[] |

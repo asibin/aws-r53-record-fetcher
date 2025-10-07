@@ -70,12 +70,12 @@ The script requires the following AWS IAM permissions:
 ### Interactive Mode (Default)
 
 ```bash
-./get_r53_records_fzf.sh [--format name|ip]
+./get_r53_records_fzf.sh [--format name|value]
 ```
 
 1. Select a hosted zone from the fuzzy finder
 2. Browse and search through DNS records
-3. Select a record to output its name or IP address(es)
+3. Select a record to output its name or value(s)
 
 ### IP Address Search Mode
 
@@ -96,7 +96,7 @@ Example:
 Use `--format` to control the output format of the selected record:
 
 - `--format name` (default): Outputs the DNS record name
-- `--format ip`: Outputs the IP address(es) or record values (one per line, pipeable)
+- `--format value`: Outputs the record value(s) - IP addresses, CNAMEs, etc. (one per line, pipeable)
 
 Examples:
 
@@ -107,14 +107,14 @@ Examples:
 # Explicitly output record name
 ./get_r53_records_fzf.sh --format name
 
-# Output IP addresses for piping
-./get_r53_records_fzf.sh --format ip
+# Output record values (IPs, CNAMEs, etc.) for piping
+./get_r53_records_fzf.sh --format value
 ```
 
 ## Output
 
 - **Interactive mode (--format name)**: Outputs the selected DNS record name
-- **Interactive mode (--format ip)**: Outputs the IP address(es) or values of the selected record
+- **Interactive mode (--format value)**: Outputs the value(s) of the selected record (IPs, CNAMEs, TXT records, etc.)
 - **IP search mode**: Outputs all DNS record names pointing to the specified IP address
 
 The script will exit with status code 1 if no records are found or if the user cancels the selection.
@@ -128,13 +128,13 @@ The clean output makes it easy to pipe results to other commands:
 ./get_r53_records_fzf.sh | xargs ping
 
 # Ping the IP address directly
-./get_r53_records_fzf.sh --format ip | xargs -I {} ping -c 1 {}
+./get_r53_records_fzf.sh --format value | xargs -I {} ping -c 1 {}
 
 # Copy the selected domain to clipboard (macOS)
 ./get_r53_records_fzf.sh | pbcopy
 
-# Copy IP address to clipboard (macOS)
-./get_r53_records_fzf.sh --format ip | pbcopy
+# Copy record value to clipboard (macOS)
+./get_r53_records_fzf.sh --format value | pbcopy
 
 # Copy to clipboard (Linux)
 ./get_r53_records_fzf.sh | xclip -selection clipboard
@@ -149,9 +149,9 @@ The clean output makes it easy to pipe results to other commands:
 ./get_r53_records_fzf.sh | xargs -I {} curl -s -o /dev/null -w "%{http_code}" {}
 
 # SSH to the IP address
-./get_r53_records_fzf.sh --format ip | xargs -I {} ssh user@{}
+./get_r53_records_fzf.sh --format value | xargs -I {} ssh user@{}
 
 # Traceroute to the IP
-./get_r53_records_fzf.sh --format ip | xargs -I {} traceroute {}
+./get_r53_records_fzf.sh --format value | xargs -I {} traceroute {}
 
 ```
