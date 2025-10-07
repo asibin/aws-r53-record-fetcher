@@ -6,9 +6,38 @@ if ! command -v aws &>/dev/null || ! command -v fzf &>/dev/null || ! command -v 
   exit 1
 fi
 
-# Detect mode: --ip <address>
-if [[ "$1" == "--ip" && -n "$2" ]]; then
-  SEARCH_IP="$2"
+# Parse arguments
+OUTPUT_FORMAT="name"  # Default format
+SEARCH_IP=""
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --format)
+      OUTPUT_FORMAT="$2"
+      if [[ "$OUTPUT_FORMAT" != "name" && "$OUTPUT_FORMAT" != "ip" ]]; then
+        echo "Error: --format must be 'name' or 'ip'" >&2
+        exit 1
+      fi
+      shift 2
+      ;;
+    --ip)
+      SEARCH_IP="$2"
+      if [[ -z "$SEARCH_IP" ]]; then
+        echo "Error: --ip requires an IP address argument" >&2
+        exit 1
+      fi
+      shift 2
+      ;;
+    *)
+      echo "Error: Unknown option $1" >&2
+      echo "Usage: $0 [--ip <address>] [--format name|ip]" >&2
+      exit 1
+      ;;
+  esac
+done
+
+# Detect mode: --ip <address> (search mode)
+if [[ -n "$SEARCH_IP" ]]; then
   echo "Searching all hosted zones for records pointing to: $SEARCH_IP" >&2
 
   HOSTED_ZONES=$(aws route53 list-hosted-zones --query "HostedZones[*].{ID:Id}" --output text)
@@ -114,9 +143,32 @@ fi
 # Extract the record name only (first column)
 RECORD_NAME=$(echo "$SELECTED_RECORD" | awk '{print $1}')
 
-# Output the selected record name
-echo "Selected: $RECORD_NAME" >&2
-echo -n "$RECORD_NAME"
+# Output based on format
+if [ "$OUTPUT_FORMAT" = "ip" ]; then
+  # Get the full record details from Route53 and extract values
+  RECORD_DATA=$(echo "$RAW_RECORDS" | jq -r --arg name "${RECORD_NAME}." '
+    .ResourceRecordSets[] |
+    select(.Name == $name) |
+    if .ResourceRecords then
+      .ResourceRecords[] | .Value
+    else
+      empty
+    end
+  ')
+
+  if [ -z "$RECORD_DATA" ]; then
+    echo "No resource records found for $RECORD_NAME" >&2
+    tput cnorm >&2
+    exit 1
+  fi
+
+  # Output values only (one per line, pipeable)
+  echo "$RECORD_DATA"
+else
+  # Output the selected record name (default format)
+  echo "Selected: $RECORD_NAME" >&2
+  echo -n "$RECORD_NAME"
+fi
 
 # Restore cursor visibility
 tput cnorm >&2
